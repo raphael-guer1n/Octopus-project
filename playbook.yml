@@ -1,0 +1,77 @@
+---
+- name: Apply base configuration to all nodes
+  hosts: all
+  become: yes
+  vars_files:
+    - group_vars/vault.yml
+  tags:
+    - all
+    - base
+  roles:
+    - base
+
+- name: Configure Redis server
+  hosts: redis
+  become: yes
+  vars_files:
+    - group_vars/vault.yml
+  tags:
+    - all
+    - redis
+  roles:
+    - redis
+
+- name: Configure PostgreSQL server
+  hosts: postgresql
+  become: yes
+  vars_files:
+    - group_vars/vault.yml
+  tags:
+    - all
+    - postgresql
+    - db
+  roles:
+    - postgresql
+
+- name: Deploy Poll application
+  hosts: poll
+  become: yes
+  vars_files:
+    - group_vars/vault.yml
+  vars:
+    redis_host: "{{ hostvars[groups['redis'][0]]['ansible_default_ipv4']['address'] }}"
+  tags:
+    - all
+    - poll
+    - apps
+  roles:
+    - poll
+
+- name: Deploy Worker application
+  hosts: worker
+  become: yes
+  vars_files:
+    - group_vars/vault.yml
+  vars:
+    redis_host: "{{ hostvars[groups['redis'][0]]['ansible_default_ipv4']['address'] }}"
+    db_host: "{{ hostvars[groups['postgresql'][0]]['ansible_default_ipv4']['address'] }}"
+  tags:
+    - all
+    - worker
+    - apps
+  roles:
+    - worker
+
+- name: Deploy Result application
+  hosts: result
+  become: yes
+  vars_files:
+    - group_vars/vault.yml
+  vars:
+    db_host: "{{ hostvars[groups['postgresql'][0]]['ansible_default_ipv4']['address'] }}"
+  tags:
+    - all
+    - result
+    - apps
+  roles:
+    - result
