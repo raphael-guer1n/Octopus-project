@@ -1,0 +1,66 @@
+---
+- name: Update apt cache
+  apt:
+    update_cache: yes
+    cache_valid_time: 3600
+
+- name: Install essential packages
+  apt:
+    name: "{{ packages }}"
+    state: present
+  vars:
+    packages:
+      - git
+      - vim
+      - htop
+      - curl
+      - wget
+      - unzip
+      - ca-certificates
+      - gnupg
+      - lsb-release
+      - python3
+      - python3-pip
+      - net-tools
+      - apt-transport-https
+      - sudo
+
+- name: Set timezone
+  community.general.timezone:
+    name: UTC
+
+- name: Install NTP
+  apt:
+    name: ntp
+    state: present
+
+- name: Ensure NTP service is running and enabled
+  systemd:
+    name: ntp
+    state: started
+    enabled: yes
+
+- name: Set higher file limits in sysctl
+  copy:
+    dest: /etc/sysctl.d/99-file-limits.conf
+    content: "fs.file-max = 65536"
+    mode: '0644'
+
+- name: Apply sysctl settings
+  command: sysctl -p /etc/sysctl.d/99-file-limits.conf
+  changed_when: false
+
+- name: Ensure SSH service is running
+  service:
+    name: ssh
+    state: started
+    enabled: yes
+
+- name: Create global bashrc additions
+  copy:
+    dest: /etc/profile.d/custom_aliases.sh
+    content: |
+      alias ll='ls -la'
+      alias df='df -h'
+      alias free='free -m'
+    mode: '0644'

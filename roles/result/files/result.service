@@ -1,0 +1,18 @@
+Description=Result Web Application
+After=network.target
+Requires=network.target
+
+[Service]
+Environment=POSTGRES_USER=paul
+Environment=POSTGRES_PASSWORD=democracyIsFragile
+Environment=POSTGRES_HOST=74.234.24.9
+Environment=POSTGRES_PORT=5432
+Environment=POSTGRES_DB=paul
+ExecStart=/usr/bin/node /opt/result/server.js
+WorkingDirectory=/opt/result
+User=root
+Group=root
+Restart=always
+
+[Install]
+WantedBy=multi-user.target'"

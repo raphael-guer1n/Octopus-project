@@ -1,0 +1,29 @@
+---
+- name: Install Redis package
+  apt:
+    name: redis-server
+    state: present
+    update_cache: true
+
+- name: Deploy custom Redis configuration
+  copy:
+    src: redis.conf
+    dest: /etc/redis/redis.conf
+    owner: root
+    group: root
+    mode: 0644
+  notify: Restart Redis service
+
+- name: Ensure Redis data directory exists
+  file:
+    path: /var/lib/redis
+    state: directory
+    owner: redis
+    group: redis
+    mode: 0750
+
+- name: Enable Redis on boot
+  systemd:
+    name: redis-server
+    enabled: yes
+    state: started

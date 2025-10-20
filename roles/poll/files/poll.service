@@ -1,0 +1,16 @@
+[Unit]
+Description=Poll Web Application
+After=network.target
+Requires=network.target
+
+[Service]
+Environment=REDIS_HOST=134.149.32.129
+Environment=REDIS_PORT=6379
+ExecStart=/opt/poll/venv/bin/python /opt/poll/app.py
+WorkingDirectory=/opt/poll
+User=root
+Group=root
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

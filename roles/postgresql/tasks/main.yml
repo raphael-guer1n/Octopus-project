@@ -1,0 +1,94 @@
+- name: Add PostgreSQL APT key
+  apt_key:
+    url: https://www.postgresql.org/media/keys/ACCC4CF8.asc
+    state: present
+
+- name: Add PostgreSQL APT repository
+  apt_repository:
+    repo: deb http://apt.postgresql.org/pub/repos/apt bookworm-pgdg main
+    state: present
+    filename: 'pgdg'
+
+- name: Update APT cache
+  apt:
+    update_cache: yes
+
+- name: Install PostgreSQL
+  apt:
+    name:
+      - postgresql-16
+      - postgresql-client
+    state: present
+
+- name: Ensure service is started
+  systemd:
+    name: postgresql
+    state: started
+    enabled: yes
+
+- name: Update pg_hba.conf
+  copy:
+    src: pg_hba.conf
+    dest: /etc/postgresql/16/main/pg_hba.conf
+    owner: postgres
+    group: postgres
+    mode: 0644
+
+- name: Restart PostgreSQL
+  systemd:
+    name: postgresql
+    state: restarted
+
+- name: Check if database user exists
+  become: yes
+  command: psql -U postgres -tAc "SELECT 1 FROM pg_roles WHERE rolname='{{ postgresql_user }}'"
+  register: user_exists
+  changed_when: false
+  ignore_errors: yes
+
+- name: Create database user
+  become: yes
+  command: psql -U postgres -c "CREATE USER {{ postgresql_user }} WITH PASSWORD '{{ postgresql_password }}' CREATEROLE"
+  register: create_user_result
+  changed_when: create_user_result.rc == 0
+  failed_when: create_user_result.rc != 0 and "already exists" not in create_user_result.stderr|default('')
+  when: user_exists.stdout is not defined or user_exists.stdout == ""
+  ignore_errors: yes
+
+- name: Check if database exists
+  become: yes
+  command: psql -U postgres -tAc "SELECT 1 FROM pg_database WHERE datname='{{ postgresql_db }}'"
+  register: db_exists
+  changed_when: false
+  ignore_errors: yes
+
+- name: Create database
+  become: yes
+  command: psql -U postgres -c "CREATE DATABASE {{ postgresql_db }} OWNER {{ postgresql_user }}"
+  register: create_db_result
+  changed_when: create_db_result.rc == 0
+  failed_when: create_db_result.rc != 0 and "already exists" not in create_db_result.stderr|default('')
+  when: db_exists.stdout is not defined or db_exists.stdout == ""
+  ignore_errors: yes
+
+- name: Copy schema.sql to /tmp
+  copy:
+    src: schema.sql
+    dest: /tmp/schema.sql
+    mode: '0644'
+
+- name: Check if schema exists
+  become: yes
+  command: psql -U postgres -d {{ postgresql_db }} -c "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public'"
+  register: schema_exists
+  changed_when: false
+  ignore_errors: yes
+
+- name: Import schema
+  become: yes
+  command: psql -U postgres -d {{ postgresql_db }} -f /tmp/schema.sql
+  register: import_schema_result
+  changed_when: import_schema_result.rc == 0
+  failed_when: import_schema_result.rc != 0
+  when: schema_exists.stdout is defined and schema_exists.stdout.strip() == '0'
+  ignore_errors: yes

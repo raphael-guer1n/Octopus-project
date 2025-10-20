@@ -1,0 +1,14 @@
+ [Service]
+ User=azureuser
+ WorkingDirectory=/opt/worker
+ ExecStart=/usr/bin/java -jar /opt/worker/target/worker-jar-with-dependencies.jar
+ Restart=always
+
+ Environment=REDIS_HOST=134.149.32.129
+ Environment=REDIS_PORT=6379
+
+Environment=POSTGRES_HOST=74.234.24.9
+Environment=POSTGRES_PORT=5432
+Environment=POSTGRES_DB=paul
+Environment=POSTGRES_USER=paul
+Environment=POSTGRES_PASSWORD=democracyIsFragile

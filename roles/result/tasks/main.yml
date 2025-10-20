@@ -1,0 +1,68 @@
+---
+- name: Install gpg
+  ansible.builtin.apt:
+    name: gpg
+    state: present
+    update_cache: yes
+
+- name: Add NodeSource GPG key
+  ansible.builtin.apt_key:
+    url: https://deb.nodesource.com/gpgkey/nodesource.gpg.key
+    state: present
+
+- name: Add NodeSource Node.js 18.x repository
+  ansible.builtin.apt_repository:
+    repo: "deb https://deb.nodesource.com/node_18.x {{ ansible_distribution_release | lower }} main"
+    state: present
+    filename: nodesource
+
+- name: Update APT cache
+  ansible.builtin.apt:
+    update_cache: yes
+
+- name: Install Node.js
+  ansible.builtin.apt:
+    name: nodejs
+    state: present
+
+- name: Ensure application directory exists
+  ansible.builtin.file:
+    path: /opt/result
+    state: directory
+    owner: azureuser
+    group: azureuser
+    mode: '0755'
+
+- name: Copy result archive to target
+  ansible.builtin.copy:
+    src: ../../result.tar
+    dest: /tmp/result.tar
+    mode: '0644'
+
+- name: Unpack result archive
+  ansible.builtin.unarchive:
+    src: /tmp/result.tar
+    dest: /opt/result
+    remote_src: yes
+
+- name: Install npm dependencies
+  ansible.builtin.command: npm install
+  args:
+    chdir: /opt/result
+    creates: /opt/result/node_modules
+
+- name: Copy systemd unit file
+  ansible.builtin.copy:
+    src: result.service
+    dest: /etc/systemd/system/result.service
+    mode: '0644'
+
+- name: Reload systemd daemon
+  ansible.builtin.systemd:
+    daemon_reload: yes
+
+- name: Enable and start result service
+  ansible.builtin.systemd:
+    name: result
+    enabled: yes
+    state: started
