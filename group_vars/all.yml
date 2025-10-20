@@ -1,0 +1,9 @@
+---
+redis_host: "redis-1"
+redis_port: 6379
+
+db_host: "postgresql-1"
+db_port: 5432
+postgresql_user: "paul"
+postgresql_db: "paul"
+postgresql_password: "{{ vault_postgresql_password }}"
